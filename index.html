@@ -309,7 +309,7 @@ function cardHTML(s){
     }else h+=`<div class="coach"><div class="now">✅ Đã đếm đủ bước này</div></div>`;
     if(s.caut)h+=`<div class="caut">⚠ ${s.caut}</div>`;
     const u0=s.units[0],isT=u0.kind==='timer';
-    h+=`<div class="cfg">Mục tiêu mỗi mục: <input type="number" min="1" value="${tgt(u0)}" onchange="setTarget('${u0.id}',this.value,true)"> ${isT?'giây':u0.unit} ${S.targets[u0.id]==null?'<span class="tag">tạm</span>':''}</div></div>`;
+    h+=`<div class="cfg">Mục tiêu mỗi mục: <input type="number" min="1" value="${tgt(u0)}" onchange="setTarget('${u0.id}',this.value,true)"> ${isT?'giây':u0.unit} ${S.targets[u0.id]==null&&!s.id.startsWith('lich-')?'<span class="tag">tạm</span>':''}</div></div>`;
   }
   return h+`</div>`;
 }
