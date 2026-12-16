@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dưỡng sinh</title>
+<meta name="claude:search" content="Daily wellness routine tracker with a home list of exercise routines. Open a routine, tick a step to hear spoken instructions, tap or auto-count repetitions, run countdown timers and tick steps done. Progress resets daily, with a 14-day history per routine. New routines can be added from JSON. Mobile-friendly green layout.">
+<meta name="theme-color" content="#1d7a5f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dưỡng sinh">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon.png">
+<style>
+:root{--bg:#f4f7f5;--card:#fff;--ink:#1c2b26;--mut:#5d6f68;--acc:#1d7a5f;--acc2:#e6f3ee;--warn:#b45309;--warnbg:#fff4e0;--line:#d9e3de;--done:#2e9e6e}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);padding:0 0 60px}
+header{background:var(--acc);color:#fff;padding:14px 16px 12px;padding-top:max(14px,env(safe-area-inset-top));position:sticky;top:0;z-index:5}
+header .top{display:flex;align-items:center;gap:10px}
+header h1{font-size:18px;margin:0;flex:1}
+header .back{background:rgba(255,255,255,.2);border:0;color:#fff;border-radius:8px;font-size:18px;width:36px;height:36px}
+header .sub{font-size:13px;opacity:.9;margin-top:2px}
+.bar{height:8px;background:rgba(255,255,255,.3);border-radius:4px;margin-top:10px;overflow:hidden}
+.bar i{display:block;height:100%;background:#fff;width:0;transition:width .3s}
+main{max-width:640px;margin:0 auto;padding:12px}
+.note{background:var(--warnbg);border:1px solid #f1d29a;color:#6b4408;border-radius:10px;padding:10px 12px;font-size:13.5px;margin-bottom:12px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center;font-size:14px}
+.tools label{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:6px 12px}
+button{font:inherit;cursor:pointer}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 14px;color:var(--ink)}
+.btn.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:12px;overflow:hidden}
+.card.done{border-color:var(--done)}
+.card.done .head h2{color:var(--mut);text-decoration:line-through}
+.head{display:flex;gap:12px;align-items:center;padding:12px 14px}
+.head h2{font-size:16px;margin:0;flex:1}
+.head small{display:block;color:var(--mut);font-weight:400;font-size:13px}
+.chk{display:flex;flex-direction:column;align-items:center;font-size:11px;color:var(--mut);gap:2px;user-select:none}
+.chk input{width:26px;height:26px;accent-color:var(--acc)}
+.chk.d input{accent-color:var(--done)}
+.body{padding:0 14px 14px;border-top:1px dashed var(--line)}
+.how{margin:10px 0;font-size:15px}
+.units{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.u{border:1px solid var(--line);border-radius:16px;padding:3px 10px;font-size:13px;background:#fafcfb}
+.u.ok{background:var(--acc2);border-color:var(--acc);color:var(--acc)}
+.u.cur{background:var(--acc);color:#fff;border-color:var(--acc)}
+.coach{background:var(--acc2);border-radius:12px;padding:12px;margin-top:8px;text-align:center}
+.coach .now{font-size:20px;font-weight:700}
+.coach .hint{font-size:13px;color:var(--mut)}
+.count{font-size:56px;font-weight:800;line-height:1.1;margin:6px 0;font-variant-numeric:tabular-nums}
+.count span{font-size:24px;color:var(--mut);font-weight:600}
+.big{width:100%;padding:18px;font-size:20px;border-radius:14px;border:0;background:var(--acc);color:#fff;font-weight:700;margin:6px 0;touch-action:manipulation}
+.big:active{transform:scale(.98)}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.cfg{font-size:13px;color:var(--mut);margin-top:10px}
+.cfg input{width:60px;padding:3px;border:1px solid var(--line);border-radius:6px;font:inherit}
+.tag{display:inline-block;background:var(--warnbg);color:var(--warn);border-radius:6px;padding:0 6px;font-size:11px;margin-left:4px}
+.caut{font-size:13px;color:var(--warn);margin-top:8px}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:14px}
+summary{cursor:pointer;font-weight:600}
+a{color:var(--acc)}
+.hist{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px}
+.hist b{width:30px;height:30px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;background:#e8eeeb;color:#5d6f68;font-weight:500}
+.hist b.full{background:var(--done);color:#fff}
+.hist b.part{background:#bfe3d2;color:#1c2b26}
+.fig{margin:10px 0;text-align:center}.fig svg{width:100%;max-width:340px;height:auto;background:#f7fbf9;border:1px solid var(--line);border-radius:12px}
+.fig .cap{font-size:12.5px;color:var(--mut);margin-top:4px}
+.th{width:54px;height:36px;flex:none}.th svg{width:100%;height:100%}
+.pic{display:flex;gap:6px;margin:8px 0;justify-content:center}.pic img{width:100%;max-width:49%;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:zoom-in}
+.pic.one img{max-width:100%}
+details.ov{background:none;border:0;padding:0;margin:10px 0}.ov summary{font-size:14px;color:var(--acc)}
+.src{font-size:11.5px;color:var(--mut);text-align:center}
+#lb{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;z-index:50;overflow:auto;padding:10px;text-align:center}#lb img{width:180%;max-width:900px;background:#fff;border-radius:8px}#lb b{position:sticky;top:0;display:block;color:#fff;font-size:15px;padding:6px}
+/* home */
+.rcard{display:flex;gap:14px;align-items:center;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.rcard .ic{font-size:34px;width:56px;height:56px;border-radius:14px;background:var(--acc2);display:flex;align-items:center;justify-content:center;flex:none}
+.rcard .tx{flex:1;min-width:0}.rcard .tx b{display:block;font-size:17px}.rcard .tx small{color:var(--mut)}
+.rcard .mini{height:6px;background:#e5ece8;border-radius:3px;margin-top:8px;overflow:hidden}.rcard .mini i{display:block;height:100%;background:var(--done)}
+.rcard.full{border-color:var(--done)}.rcard .chev{color:var(--mut);font-size:22px}
+.add textarea{width:100%;min-height:150px;font:12.5px/1.4 ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:8px;padding:8px}
+.err{color:#b91c1c;font-size:13px;margin-top:6px}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><button class="back" id="back" onclick="go('')" style="display:none" aria-label="Quay lại">‹</button><h1 id="ttl">Dưỡng sinh</h1></div>
+  <div class="sub" id="sub"></div>
+  <div class="bar"><i id="bar"></i></div>
+</header>
+<main id="main"></main>
+<div id="lb"></div>
+<script src="routines.js"></script>
+<script>
+/* ---------- minh hoạ sơ đồ (vẽ tay: hướng thao tác, KHÔNG chỉ vị trí huyệt) ---------- */
+const G='#1d7a5f',R='#c2410c',K='#334155';
+const EYE=`<ellipse cx="120" cy="75" rx="88" ry="58" fill="none" stroke="#9db8ad" stroke-dasharray="4 4" stroke-width="2"/><path d="M62 75Q120 28 178 75Q120 122 62 75Z" fill="#fff" stroke="${K}" stroke-width="2.5"/><circle cx="120" cy="75" r="17" fill="#6b8f7f"/><circle cx="120" cy="75" r="7" fill="#1f2937"/>`;
+const arr=(x1,y1,x2,y2,c=R)=>{const a=Math.atan2(y2-y1,x2-x1),h=8;return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="3" stroke-linecap="round"/><polygon points="${x2},${y2} ${x2-h*Math.cos(a-.5)},${y2-h*Math.sin(a-.5)} ${x2-h*Math.cos(a+.5)},${y2-h*Math.sin(a+.5)}" fill="${c}"/>`};
+const svg=b=>`<svg viewBox="0 0 240 150" role="img" xmlns="http://www.w3.org/2000/svg">${b}</svg>`;
+const FIG={
+ probe:svg(EYE+`<g transform="rotate(35 196 40)"><rect x="190" y="-8" width="10" height="70" rx="4" fill="${G}"/><circle cx="195" cy="64" r="6" fill="${R}"/></g>`+arr(60,22,30,60)+arr(180,128,210,100)),
+ hammer:svg(EYE+`<g transform="rotate(-30 190 30)"><rect x="186" y="-10" width="8" height="55" rx="3" fill="#8b5e34"/><rect x="172" y="40" width="36" height="16" rx="4" fill="${K}"/></g>`+[[90,24],[120,18],[150,24]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3" fill="${R}"/><circle cx="${x}" cy="${y}" r="7" fill="none" stroke="${R}"/>`).join('')),
+ rollV:svg(EYE+arr(36,100,36,40)+arr(204,40,204,100)+arr(66,40,66,100,G)+arr(174,100,174,40,G)+`<g transform="translate(214 118)"><rect x="-3" y="0" width="6" height="26" fill="${K}"/><rect x="-16" y="-12" width="32" height="12" rx="3" fill="${G}"/><g fill="#fff"><circle cx="-10" cy="-6" r="1.5"/><circle cx="-3" cy="-6" r="1.5"/><circle cx="4" cy="-6" r="1.5"/><circle cx="11" cy="-6" r="1.5"/></g></g>`),
+ radial:svg(EYE+[[0,-1],[.7,-.7],[1,0],[.7,.7],[0,1],[-.7,.7],[-1,0],[-.7,-.7]].map(([dx,dy])=>arr(120+dx*66,75+dy*44,120+dx*108,75+dy*70)).join('')),
+ moxa:svg(`<rect x="0" y="108" width="240" height="42" fill="#f2d9c4"/><line x1="0" y1="108" x2="240" y2="108" stroke="#b9866a" stroke-width="2"/><g transform="rotate(-20 120 40)"><rect x="104" y="0" width="16" height="64" rx="4" fill="#a16207"/><rect x="104" y="58" width="16" height="8" fill="${R}"/></g><path d="M96 -2c-8 -12 8 -14 0 -26" transform="translate(30 36)" stroke="#94a3b8" stroke-width="3" fill="none"/>`+arr(185,70,185,106,'#64748b')+arr(185,106,185,70,'#64748b')+`<text x="195" y="92" font-size="13" fill="${K}">1–2 cm</text><rect x="40" y="118" width="40" height="22" rx="4" fill="#fff" stroke="${G}" stroke-width="2"/><text x="44" y="133" font-size="11" fill="${G}">cao dán</text>`),
+ zones:svg(`<g stroke="${K}" stroke-width="2" fill="#fff"><rect x="14" y="30" width="56" height="64" rx="14"/><g><rect x="18" y="8" width="9" height="30" rx="4"/><rect x="30" y="2" width="9" height="36" rx="4"/><rect x="42" y="2" width="9" height="36" rx="4"/><rect x="54" y="8" width="9" height="30" rx="4"/></g></g><ellipse cx="42" cy="66" rx="14" ry="12" fill="${R}" opacity=".35"/><g stroke="${K}" stroke-width="2" fill="#fff"><circle cx="120" cy="34" r="22"/><rect x="108" y="54" width="24" height="26" rx="4"/></g><rect x="106" y="60" width="28" height="14" fill="${R}" opacity=".35"/><g stroke="${K}" stroke-width="2" fill="#fff"><path d="M168 30h56l-6 76h-44z"/></g><ellipse cx="196" cy="62" rx="16" ry="10" fill="${R}" opacity=".35"/><g font-size="11" fill="${K}" text-anchor="middle"><text x="42" y="118">Lòng bàn tay</text><text x="120" y="118">Cổ gáy</text><text x="196" y="125">Sau lưng</text></g>`)
+};
+
+/* ---------- dữ liệu & trạng thái ---------- */
+const KEY='dcMat.v1';   // giữ nguyên khoá để không mất tiến độ cũ
+const pad=n=>String(n).padStart(2,'0');
+const kd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>kd(new Date());
+let S;try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+S=S||{};
+Object.assign(S,{date:S.date||today(),prog:S.prog||{},done:S.done||{},sel:S.sel||{},targets:S.targets||{},voice:S.voice!==false,beep:S.beep!==false,tempo:S.tempo||1.5,hist:S.hist||{},custom:S.custom||[]});
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const allRoutines=()=>[...(window.ROUTINES||[]),...S.custom.map(r=>({...r,custom:true}))];
+let CUR=null;                       // bài đang mở
+let STEPS=[];
+const findStep=id=>{for(const r of allRoutines()){const s=r.steps.find(x=>x.id===id);if(s)return s}};
+const norm=r=>{r.steps.forEach(s=>s.units.forEach(u=>{u.kind=u.kind||'count';u.say=u.say||u.label;u.unit=u.unit||(u.kind==='timer'?'giây':'lần');u.def=u.def||(u.kind==='timer'?60:10)}));return r};
+allRoutines().forEach(norm);
+const tgt=u=>S.targets[u.id]??u.def;
+const curUnit=s=>s.units.find(u=>(S.prog[u.id]||0)<tgt(u));
+const stepsDone=r=>r.steps.filter(s=>S.done[s.id]).length;
+const doneCount=()=>STEPS.filter(s=>S.done[s.id]).length;
+function snap(){const h=S.hist[S.date]=(typeof S.hist[S.date]==='object'&&S.hist[S.date])||{};allRoutines().forEach(r=>{h[r.id]=stepsDone(r)})}
+function histN(key,r){if(key===S.date)return stepsDone(r);const h=S.hist[key];if(!h)return 0;if(typeof h.done==='number')return r.id==='mat'?h.done:0;return h[r.id]||0}
+function streak(r){let n=0;for(let i=0;i<400;i++){const d=new Date();d.setDate(d.getDate()-i);const k=kd(d);if(histN(k,r)>=r.steps.length)n++;else if(i>0||k!==S.date)break}return n}
+function rollover(){
+  if(S.date!==today()){snap();S.date=today();S.prog={};S.done={};S.sel={};save();stopAuto();stopTimer();route()}
+}
+
+/* ---------- âm thanh / giọng ---------- */
+let ac;
+function beep(f=880,d=.08){if(!S.beep)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.15;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+function say(t){if(!S.voice||!('speechSynthesis' in window))return;try{const u=new SpeechSynthesisUtterance(t);u.lang='vi-VN';speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+const plain=h=>h.replace(/<[^>]+>/g,'');
+let wl;async function keepAwake(){try{if('wakeLock' in navigator&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>wl=null)}}catch(e){}}
+
+/* ---------- đếm ---------- */
+function tap(sid){
+  const s=findStep(sid),u=curUnit(s);if(!u||u.kind!=='count')return;
+  const n=(S.prog[u.id]||0)+1;S.prog[u.id]=n;const t=tgt(u);
+  if(n>=t){beep(1200,.25);const nu=curUnit(s);if(nu){say('Xong '+u.say+'. Tiếp theo '+nu.say);stopAuto()}else finishStep(sid)}
+  else{beep(700,.05);if(S.voice&&(n===t-1||t<=12||n%5===0))say(String(n))}
+  save();render();
+}
+function undo(sid){const s=findStep(sid);const l=[...s.units].reverse().find(u=>(S.prog[u.id]||0)>0);if(!l)return;S.prog[l.id]--;S.done[sid]=false;snap();save();render()}
+function resetStep(sid){const s=findStep(sid);s.units.forEach(u=>S.prog[u.id]=0);S.done[sid]=false;stopAuto();stopTimer();snap();save();render()}
+function finishStep(sid){
+  S.done[sid]=true;S.sel[sid]=false;snap();save();
+  say('Hoàn thành '+plain(findStep(sid).title.split('·')[0]).trim().toLowerCase());beep(1500,.4);
+  if(CUR&&doneCount()===STEPS.length)setTimeout(()=>say('Chúc mừng, bạn đã hoàn thành đủ bài hôm nay'),1800);
+  stopAuto();render();
+}
+let autoSid=null,autoT=null;
+function startAuto(sid){stopAuto();autoSid=sid;keepAwake();say('Bắt đầu');autoT=setInterval(()=>{const s=findStep(autoSid);if(!s||!curUnit(s)){stopAuto();render();return}tap(autoSid)},Math.max(.5,S.tempo)*1000);render()}
+function stopAuto(){if(autoT)clearInterval(autoT);autoT=null;autoSid=null}
+let tmSid=null,tmT=null,tmLeft=0,tmRun=false;
+function startTimer(sid){
+  const s=findStep(sid),u=curUnit(s);if(!u)return;
+  if(tmSid!==sid)tmLeft=tgt(u)-(S.prog[u.id]||0);
+  tmSid=sid;tmRun=true;keepAwake();say('Bắt đầu '+u.say);clearInterval(tmT);
+  tmT=setInterval(()=>{tmLeft--;S.prog[u.id]=tgt(u)-tmLeft;if(tmLeft===60)say('Còn một phút');
+    if(tmLeft<=0){stopTimer();S.prog[u.id]=tgt(u);beep(1300,.5);finishStep(sid);return}save();render()},1000);render();
+}
+function pauseTimer(){clearInterval(tmT);tmRun=false;render()}
+function stopTimer(){clearInterval(tmT);tmRun=false;tmSid=null}
+const fmt=t=>Math.floor(t/60)+':'+pad(t%60);
+function toggleSel(sid,on){
+  S.sel[sid]=on;
+  if(on){const s=findStep(sid);keepAwake();say(plain(s.title)+'. '+plain(s.how)+(s.caut?' Lưu ý. '+s.caut:''))}
+  else{if(autoSid===sid)stopAuto();if(tmSid===sid)pauseTimer()}
+  save();render();
+}
+function toggleDone(sid,on){if(on){findStep(sid).units.forEach(u=>S.prog[u.id]=tgt(u));finishStep(sid)}else{S.done[sid]=false;snap();save();render()}}
+function setTarget(uid,v,all){
+  v=Math.max(1,Math.round(+v||1));
+  const s=STEPS.find(x=>x.units.some(u=>u.id===uid));
+  (all?s.units:[s.units.find(u=>u.id===uid)]).forEach(u=>{S.targets[u.id]=v;S.prog[u.id]=Math.min(S.prog[u.id]||0,v)});
+  save();if(document.activeElement)document.activeElement.blur();render();
+}
+const A=p=>(window.IMGMAP&&IMGMAP[p])||p;
+function zoom(src){src=A(src);const l=document.getElementById('lb');l.innerHTML='<b onclick="this.parentNode.style.display=\'none\'">✕ Đóng — kéo để xem</b><img src="'+src+'" onclick="document.getElementById(\'lb\').style.display=\'none\'">';l.style.display='block'}
+
+/* ---------- giao diện ---------- */
+const $=id=>document.getElementById(id);
+function go(h){location.hash=h}
+function route(){
+  const id=(location.hash||'').replace('#','');
+  const r=allRoutines().find(x=>x.id===id);
+  if(CUR&&(!r||r.id!==CUR.id)){stopAuto();stopTimer()}
+  CUR=r||null;STEPS=r?r.steps:[];render();window.scrollTo(0,0);
+}
+function render(){CUR?renderRoutine():renderHome()}
+
+function renderHome(){
+  $('back').style.display='none';$('ttl').textContent='🌿 Dưỡng sinh';
+  const rs=allRoutines();
+  const tot=rs.reduce((a,r)=>a+r.steps.length,0),dn=rs.reduce((a,r)=>a+stepsDone(r),0);
+  $('sub').textContent=`Hôm nay ${S.date.split('-').reverse().join('/')} · đã xong ${dn}/${tot} bước`;
+  $('bar').style.width=(tot?dn/tot*100:0)+'%';
+  $('main').innerHTML=rs.map(r=>{const d=stepsDone(r),n=r.steps.length,st=streak(r);
+    return `<button class="rcard ${d===n?'full':''}" onclick="go('${r.id}')"><div class="ic">${r.icon||'🧘'}</div><div class="tx"><b>${r.title}</b><small>${r.desc||''}</small><div class="mini"><i style="width:${d/n*100}%"></i></div><small>${d===n?'✅ Đã xong hôm nay':d+'/'+n+' bước hôm nay'}${st?' · 🔥 '+st+' ngày liên tiếp':''}</small></div><div class="chev">›</div></button>`}).join('')+
+  `<div class="tools"><label><input type="checkbox" id="voice" ${S.voice?'checked':''}> 🔊 Đọc to</label><label><input type="checkbox" id="beep" ${S.beep?'checked':''}> 🔔 Tiếng bíp</label></div>
+  <details class="add"><summary>＋ Thêm bài mới</summary>
+   <p>Dán nội dung bài (JSON) vào đây. Cấu trúc mẫu có trong file <code>routines.js</code>. Bài thêm ở đây chỉ lưu trên máy này.</p>
+   <textarea id="newr" placeholder='{"id":"tho-4-7-8","title":"Thở 4-7-8","icon":"🌬","desc":"Bài thở","steps":[{"id":"t1","title":"Bước 1 · Hít thở","how":"Hít vào 4 giây, nín 7 giây, thở ra 8 giây.","units":[{"id":"t1a","label":"Chu kỳ","def":4,"unit":"chu kỳ"}]}]}'></textarea>
+   <div class="row" style="margin-top:8px"><button class="btn pri" onclick="addRoutine()">Thêm bài</button></div><div class="err" id="err"></div>
+   ${S.custom.length?'<p>Bài đã thêm: '+S.custom.map(r=>`${r.title} <button class="btn" onclick="delRoutine('${r.id}')">Xoá</button>`).join(' ')+'</p>':''}
+  </details>
+  <p class="src">Công cụ nhắc việc, không thay thế chẩn đoán/điều trị.</p>`;
+  $('voice').onchange=e=>{S.voice=e.target.checked;save()};$('beep').onchange=e=>{S.beep=e.target.checked;save()};
+}
+function addRoutine(){
+  const err=$('err');err.textContent='';
+  try{
+    const r=JSON.parse($('newr').value);
+    if(!r.id||!/^[a-z0-9-]+$/.test(r.id))throw'id bài phải là chữ thường/số/gạch ngang';
+    if(allRoutines().some(x=>x.id===r.id))throw'id bài đã tồn tại';
+    if(!r.title||!Array.isArray(r.steps)||!r.steps.length)throw'cần title và steps';
+    const seen=new Set();allRoutines().forEach(x=>x.steps.forEach(s=>{seen.add(s.id);s.units.forEach(u=>seen.add(u.id))}));
+    r.steps.forEach(s=>{if(!s.id||!s.title||!Array.isArray(s.units)||!s.units.length)throw'mỗi bước cần id, title, units';
+      s.how=s.how||'';if(seen.has(s.id))throw'trùng id bước: '+s.id;seen.add(s.id);
+      s.units.forEach(u=>{if(!u.id||!u.label)throw'mỗi mục cần id, label';if(seen.has(u.id))throw'trùng id mục: '+u.id;seen.add(u.id)})});
+    S.custom.push(r);norm(r);save();renderHome();
+  }catch(e){err.textContent='Lỗi: '+(e.message||e)}
+}
+function delRoutine(id){if(confirm('Xoá bài này?')){S.custom=S.custom.filter(r=>r.id!==id);save();renderHome()}}
+
+function renderRoutine(){
+  $('back').style.display='';$('ttl').textContent=(CUR.icon||'')+' '+CUR.title;
+  const d=doneCount();
+  $('sub').textContent=`Hôm nay ${S.date.split('-').reverse().join('/')} · đã xong ${d}/${STEPS.length} bước`;
+  $('bar').style.width=(d/STEPS.length*100)+'%';
+  const st=streak(CUR);
+  $('main').innerHTML=(CUR.note?`<div class="note">⚠️ ${CUR.note}</div>`:'')+
+  `<div class="tools"><label><input type="checkbox" id="voice" ${S.voice?'checked':''}> 🔊 Đọc to</label><label><input type="checkbox" id="beep" ${S.beep?'checked':''}> 🔔 Bíp</label><label>Tự đếm mỗi <input id="tempo" type="number" min="0.5" step="0.5" style="width:56px" value="${S.tempo}"> giây</label><button class="btn" id="resetDay">Làm lại hôm nay</button></div>`+
+  STEPS.map(cardHTML).join('')+
+  `<details><summary>📅 Lịch sử 14 ngày</summary><div class="hist">${hist14()}</div><div class="cfg">Số ngày liên tiếp làm đủ bài: ${st}</div></details>`+
+  (CUR.source?`<details><summary>Nguồn</summary><p>${CUR.source}</p></details>`:'');
+  $('voice').onchange=e=>{S.voice=e.target.checked;save()};$('beep').onchange=e=>{S.beep=e.target.checked;save()};
+  $('tempo').onchange=e=>{S.tempo=Math.max(.5,+e.target.value||1.5);save();if(autoSid)startAuto(autoSid)};
+  $('resetDay').onclick=()=>{if(confirm('Xoá tiến độ hôm nay của bài này và làm lại từ đầu?')){stopAuto();stopTimer();STEPS.forEach(s=>{s.units.forEach(u=>S.prog[u.id]=0);S.done[s.id]=false;S.sel[s.id]=false});snap();save();render()}};
+}
+function hist14(){let o='';for(let i=13;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const k=kd(d),n=histN(k,CUR);o+=`<b class="${n>=STEPS.length?'full':n>0?'part':''}" title="${k}: ${n}/${STEPS.length}">${d.getDate()}</b>`}return o}
+function picsHTML(u){if(!u.pics||!u.pics.length)return'';return `<div class="pic ${u.pics.length==1?'one':''}">${u.pics.map(x=>`<img src="${A(x)}" loading="lazy" alt="${u.label}" onclick="zoom('${x}')">`).join('')}</div><div class="src">${u.label} (vòng đỏ) · chạm ảnh để phóng to${u.picSrc?' · '+u.picSrc:''}</div>`}
+function overHTML(s){if(!s.overview)return'';return `<details class="ov" open><summary>${s.overviewTitle||'Hình tổng quan'}</summary><div class="pic">${s.overview.map(o=>`<img src="${A(o.src)}" alt="${o.cap||''}" onclick="zoom('${o.src}')">`).join('')}</div><div class="src">Chạm ảnh để phóng to${s.overviewSrc?' · '+s.overviewSrc:''}</div></details>`}
+function cardHTML(s){
+  const d=!!S.done[s.id],sel=!!S.sel[s.id];
+  const fin=s.units.filter(u=>(S.prog[u.id]||0)>=tgt(u)).length;
+  let h=`<div class="card ${d?'done':''}" id="c-${s.id}"><div class="head">
+   <label class="chk"><input type="checkbox" ${sel?'checked':''} onchange="toggleSel('${s.id}',this.checked)">Thực hiện</label>
+   ${s.fig&&FIG[s.fig]?`<div class="th">${FIG[s.fig]}</div>`:''}<h2>${s.title}<small>${s.tool||''}${s.tool?' · ':''}${fin}/${s.units.length} mục</small></h2>
+   <label class="chk d"><input type="checkbox" ${d?'checked':''} onchange="toggleDone('${s.id}',this.checked)">Đã xong</label></div>`;
+  if(sel){
+    const cu=curUnit(s);
+    h+=`<div class="body">${s.fig&&FIG[s.fig]?`<div class="fig">${FIG[s.fig]}<div class="cap">${s.figCap||''}</div></div>`:''}<div class="how">${s.how||''}</div>${overHTML(s)}`;
+    if(s.units.length>1)h+=`<div class="units">${s.units.map(u=>{const ok=(S.prog[u.id]||0)>=tgt(u);return `<span class="u ${ok?'ok':(cu&&cu.id===u.id?'cur':'')}">${u.label.replace('Huyệt ','')}${ok?' ✓':''}</span>`}).join('')}</div>`;
+    if(cu){
+      const n=S.prog[cu.id]||0,t=tgt(cu);
+      h+=`<div class="coach"><div class="now">${cu.label}</div>${picsHTML(cu)}`;
+      if(cu.kind==='count'){
+        h+=`<div class="count">${n}<span> / ${t}</span></div><div class="hint">${cu.unit} · chạm nút để đếm</div>
+        <button class="big" onclick="tap('${s.id}')">+1 &nbsp; ĐẾM</button>
+        <div class="row">${autoSid===s.id?`<button class="btn pri" onclick="stopAuto();render()">⏸ Dừng tự đếm</button>`:`<button class="btn" onclick="startAuto('${s.id}')">▶ Tự đếm mỗi ${S.tempo}s</button>`}
+        <button class="btn" onclick="undo('${s.id}')">↶ Lùi 1</button><button class="btn" onclick="resetStep('${s.id}')">⟲ Làm lại bước</button></div>`;
+      }else{
+        const left=(tmSid===s.id)?tmLeft:t-n;
+        h+=`<div class="count">${fmt(left)}</div><div class="hint">đếm ngược</div>
+        <div class="row">${tmRun&&tmSid===s.id?`<button class="btn pri" onclick="pauseTimer()">⏸ Tạm dừng</button>`:`<button class="btn pri" onclick="startTimer('${s.id}')">▶ Bắt đầu</button>`}
+        <button class="btn" onclick="resetStep('${s.id}')">⟲ Làm lại</button></div>`;
+      }
+      h+=`</div>`;
+    }else h+=`<div class="coach"><div class="now">✅ Đã đếm đủ bước này</div></div>`;
+    if(s.caut)h+=`<div class="caut">⚠ ${s.caut}</div>`;
+    const u0=s.units[0],isT=u0.kind==='timer';
+    h+=`<div class="cfg">Mục tiêu mỗi mục: <input type="number" min="1" value="${tgt(u0)}" onchange="setTarget('${u0.id}',this.value,true)"> ${isT?'giây':u0.unit} ${S.targets[u0.id]==null?'<span class="tag">tạm</span>':''}</div></div>`;
+  }
+  return h+`</div>`;
+}
+window.addEventListener('hashchange',route);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){rollover();render()}});
+try{if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js')}catch(e){}
+rollover();route();
+</script>
+</body>
+</html>
