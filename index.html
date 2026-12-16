@@ -194,7 +194,7 @@ let clipSid=null,lastLoop=0;
 const ytCmd=(func,args)=>{const f=document.querySelector('#player iframe');if(f)f.contentWindow.postMessage(JSON.stringify({event:'command',func,args:args||[]}),'https://www.youtube.com')};
 function replayClip(){const v=findStep(clipSid).video;ytCmd('loadVideoById',[{videoId:v.id,startSeconds:v.start,endSeconds:v.end}])}
 function syncPlayer(){
-  const ok=s=>s&&s.video&&S.sel[s.id]&&!S.done[s.id];
+  const ok=s=>s&&s.video&&(s.video.id||s.video.fb)&&S.sel[s.id]&&!S.done[s.id];
   let s=STEPS.find(x=>x.id===S.lastSel);
   if(!ok(s))s=STEPS.find(ok);
   const sid=s?s.id:null;
@@ -203,6 +203,7 @@ function syncPlayer(){
   const p=document.getElementById('player');
   if(!sid){p.innerHTML='';return}
   const v=s.video;
+  if(v.fb){p.innerHTML=`<iframe src="https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(v.fb)}&show_text=false&autoplay=1&mute=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe><div class="pbar"><span>Chạm vào video để phát, bật tiếng</span><a href="${v.fb}" target="_blank" rel="noopener">Mở Facebook</a></div>`;return}
   p.innerHTML=`<iframe src="https://www.youtube.com/embed/${v.id}?start=${v.start}&end=${v.end}&autoplay=1&mute=1&playsinline=1&rel=0&enablejsapi=1" allow="autoplay; encrypted-media" allowfullscreen></iframe><div class="pbar"><button onclick="ytCmd('unMute')">🔊 Bật tiếng</button><button onclick="replayClip()">↻ Xem lại</button><a href="https://www.youtube.com/watch?v=${v.id}&t=${v.start}s" target="_blank" rel="noopener">YouTube</a></div>`;
   const f=p.querySelector('iframe');
   // đăng ký nhận báo 'hết đoạn'; gửi vài lần vì trình phát có thể chưa sẵn sàng
@@ -256,7 +257,7 @@ function addRoutine(){
     r.steps.forEach(s=>{if(!s.id||!s.title||!Array.isArray(s.units)||!s.units.length)throw'mỗi bước cần id, title, units';
       s.how=s.how||'';if(seen.has(s.id))throw'trùng id bước: '+s.id;seen.add(s.id);
       s.units.forEach(u=>{if(!u.id||!u.label)throw'mỗi mục cần id, label';if(seen.has(u.id))throw'trùng id mục: '+u.id;seen.add(u.id)})});
-    r.steps.forEach(s=>delete s.video);S.custom.push(r);norm(r);save();renderHome();
+    r.steps.forEach(s=>{delete s.video;delete s.link});S.custom.push(r);norm(r);save();renderHome();
   }catch(e){err.textContent='Lỗi: '+(e.message||e)}
 }
 function delRoutine(id){if(confirm('Xoá bài này?')){S.custom=S.custom.filter(r=>r.id!==id);save();renderHome()}}
@@ -288,7 +289,7 @@ function cardHTML(s){
    <label class="chk d"><input type="checkbox" ${d?'checked':''} onchange="toggleDone('${s.id}',this.checked)">Đã xong</label></div>`;
   if(sel){
     const cu=curUnit(s);
-    h+=`<div class="body">${s.fig&&FIG[s.fig]?`<div class="fig">${FIG[s.fig]}<div class="cap">${s.figCap||''}</div></div>`:''}<div class="how">${s.how||''}</div>${overHTML(s)}`;
+    h+=`<div class="body">${s.fig&&FIG[s.fig]?`<div class="fig">${FIG[s.fig]}<div class="cap">${s.figCap||''}</div></div>`:''}<div class="how">${s.how||''}</div>${s.link?`<div class="row"><a class="btn pri" style="text-decoration:none;color:#fff" href="${s.link}" target="_blank" rel="noopener">▶ Xem hướng dẫn trên Facebook</a></div>`:''}${overHTML(s)}`;
     if(s.units.length>1)h+=`<div class="units">${s.units.map(u=>{const ok=(S.prog[u.id]||0)>=tgt(u);return `<span class="u ${ok?'ok':(cu&&cu.id===u.id?'cur':'')}">${u.label.replace('Huyệt ','')}${ok?' ✓':''}</span>`}).join('')}</div>`;
     if(cu){
       const n=S.prog[cu.id]||0,t=tgt(cu);
