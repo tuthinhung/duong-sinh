@@ -73,9 +73,9 @@ a{color:var(--acc)}
 details.ov{background:none;border:0;padding:0;margin:10px 0}.ov summary{font-size:14px;color:var(--acc)}
 .src{font-size:11.5px;color:var(--mut);text-align:center}
 #lb{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;z-index:50;overflow:auto;padding:10px;text-align:center}#lb img{width:180%;max-width:900px;background:#fff;border-radius:8px}#lb b{position:sticky;top:0;display:block;color:#fff;font-size:15px;padding:6px}
-.fbbox{width:220px;margin:10px auto 0;max-height:46vh;overflow:hidden;border-radius:8px;background:#000}.fbbox .fb-video{display:block}
+.fbbox{width:220px;margin:10px auto 0;height:min(391px,40vh);overflow:hidden;border-radius:8px;background:#000}.fbbox .fb-video{display:block}
 #player iframe.fbx{}
-#player>iframe{display:block;width:100%;max-width:616px;height:34vh;margin:10px auto 0;border:0;border-radius:8px;background:#000}.pbar{display:flex;gap:10px;justify-content:center;align-items:center;margin-top:8px;font-size:13px}.pbar button{background:rgba(255,255,255,.2);border:0;color:#fff;border-radius:8px;padding:4px 10px;font-size:13px}.pbar a{color:#fff}
+#player>iframe{display:block;width:100%;max-width:616px;height:32vh;margin:10px auto 0;border:0;border-radius:8px;background:#000}.pbar{display:flex;gap:10px;justify-content:center;align-items:center;margin-top:8px;font-size:13px}.pbar button{background:rgba(255,255,255,.2);border:0;color:#fff;border-radius:8px;padding:4px 10px;font-size:13px}.pbar a{color:#fff}
 /* home */
 .rcard{display:flex;gap:14px;align-items:center;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
 .rcard .ic{font-size:34px;width:56px;height:56px;border-radius:14px;background:var(--acc2);display:flex;align-items:center;justify-content:center;flex:none}
@@ -327,7 +327,7 @@ function cardHTML(s){
     }else h+=`<div class="coach"><div class="now">✅ Đã đếm đủ bước này</div></div>`;
     if(s.caut)h+=`<div class="caut">⚠ ${s.caut}</div>`;
     const u0=s.units[0],isT=u0.kind==='timer';
-    h+=`<div class="cfg">Mục tiêu mỗi mục: <input type="number" min="1" value="${tgt(u0)}" onchange="setTarget('${u0.id}',this.value,true)"> ${isT?'giây':u0.unit} ${S.targets[u0.id]==null?'<span class="tag">tạm</span>':''}</div></div>`;
+    h+=`<div class="cfg">Mục tiêu mỗi mục: <input type="number" min="1" value="${tgt(u0)}" onchange="setTarget('${u0.id}',this.value,true)"> ${isT?'giây':u0.unit} ${S.targets[u0.id]==null&&CUR.id==='mat'?'<span class="tag">tạm</span>':''}</div></div>`;
   }
   return h+`</div>`;
 }
