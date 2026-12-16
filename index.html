@@ -190,7 +190,7 @@ const A=p=>(window.IMGMAP&&IMGMAP[p])||p;
 function zoom(src){src=A(src);const l=document.getElementById('lb');l.innerHTML='<b onclick="this.parentNode.style.display=\'none\'">✕ Đóng — kéo để xem</b><img src="'+src+'" onclick="document.getElementById(\'lb\').style.display=\'none\'">';l.style.display='block'}
 
 /* ---------- video mẫu: khung phát cố định, không bị tải lại khi bấm đếm ---------- */
-let clipSid=null;
+let clipSid=null,lastLoop=0;
 const ytCmd=(func,args)=>{const f=document.querySelector('#player iframe');if(f)f.contentWindow.postMessage(JSON.stringify({event:'command',func,args:args||[]}),'https://www.youtube.com')};
 function replayClip(){const v=findStep(clipSid).video;ytCmd('loadVideoById',[{videoId:v.id,startSeconds:v.start,endSeconds:v.end}])}
 function syncPlayer(){
@@ -205,13 +205,15 @@ function syncPlayer(){
   const v=s.video;
   p.innerHTML=`<iframe src="https://www.youtube.com/embed/${v.id}?start=${v.start}&end=${v.end}&autoplay=1&mute=1&playsinline=1&rel=0&enablejsapi=1" allow="autoplay; encrypted-media" allowfullscreen></iframe><div class="pbar"><button onclick="ytCmd('unMute')">🔊 Bật tiếng</button><button onclick="replayClip()">↻ Xem lại</button><a href="https://www.youtube.com/watch?v=${v.id}&t=${v.start}s" target="_blank" rel="noopener">YouTube</a></div>`;
   const f=p.querySelector('iframe');
-  f.onload=()=>f.contentWindow.postMessage(JSON.stringify({event:'listening',id:sid}),'https://www.youtube.com');
+  // đăng ký nhận báo 'hết đoạn'; gửi vài lần vì trình phát có thể chưa sẵn sàng
+  f.onload=()=>{let n=0;const t=setInterval(()=>{if(++n>6||!f.isConnected)return clearInterval(t);f.contentWindow.postMessage(JSON.stringify({event:'listening',id:sid}),'https://www.youtube.com');ytCmd('addEventListener',['onStateChange'])},500)};
 }
 // hết đoạn thì tự phát lại đúng đoạn đó
 window.addEventListener('message',e=>{
   if(e.origin!=='https://www.youtube.com'||!clipSid)return;
   let d;try{d=JSON.parse(e.data)}catch(x){return}
-  if(d.event==='onStateChange'&&d.info===0)replayClip();
+  const ended=(d.event==='onStateChange'&&d.info===0)||(d.event==='infoDelivery'&&d.info&&d.info.playerState===0);
+  if(ended&&Date.now()-lastLoop>2000){lastLoop=Date.now();replayClip()}
 });
 
 /* ---------- giao diện ---------- */
