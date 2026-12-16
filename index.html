@@ -73,7 +73,7 @@ a{color:var(--acc)}
 details.ov{background:none;border:0;padding:0;margin:10px 0}.ov summary{font-size:14px;color:var(--acc)}
 .src{font-size:11.5px;color:var(--mut);text-align:center}
 #lb{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;z-index:50;overflow:auto;padding:10px;text-align:center}#lb img{width:180%;max-width:900px;background:#fff;border-radius:8px}#lb b{position:sticky;top:0;display:block;color:#fff;font-size:15px;padding:6px}
-#lb iframe{display:block;width:100%;max-width:420px;height:75vh;margin:6px auto;border:0;border-radius:8px}#lb a{color:#fff}
+#player iframe{display:block;width:100%;max-width:616px;height:34vh;margin:10px auto 0;border:0;border-radius:8px;background:#000}.pbar{display:flex;gap:10px;justify-content:center;align-items:center;margin-top:8px;font-size:13px}.pbar button{background:rgba(255,255,255,.2);border:0;color:#fff;border-radius:8px;padding:4px 10px;font-size:13px}.pbar a{color:#fff}
 /* home */
 .rcard{display:flex;gap:14px;align-items:center;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
 .rcard .ic{font-size:34px;width:56px;height:56px;border-radius:14px;background:var(--acc2);display:flex;align-items:center;justify-content:center;flex:none}
@@ -89,6 +89,7 @@ details.ov{background:none;border:0;padding:0;margin:10px 0}.ov summary{font-siz
   <div class="top"><button class="back" id="back" onclick="go('')" style="display:none" aria-label="Quay lại">‹</button><h1 id="ttl">Dưỡng sinh</h1></div>
   <div class="sub" id="sub"></div>
   <div class="bar"><i id="bar"></i></div>
+  <div id="player"></div>
 </header>
 <main id="main"></main>
 <div id="lb"></div>
@@ -172,10 +173,11 @@ function pauseTimer(){clearInterval(tmT);tmRun=false;render()}
 function stopTimer(){clearInterval(tmT);tmRun=false;tmSid=null}
 const fmt=t=>Math.floor(t/60)+':'+pad(t%60);
 function toggleSel(sid,on){
-  S.sel[sid]=on;
+  S.sel[sid]=on;if(on)S.lastSel=sid;
   if(on){const s=findStep(sid);keepAwake();say(plain(s.title)+'. '+plain(s.how)+(s.caut?' Lưu ý. '+s.caut:''))}
   else{if(autoSid===sid)stopAuto();if(tmSid===sid)pauseTimer()}
   save();render();
+  if(on){const c=document.getElementById('c-'+sid);c.style.scrollMarginTop=(document.querySelector('header').offsetHeight+6)+'px';c.scrollIntoView()}
 }
 function toggleDone(sid,on){if(on){findStep(sid).units.forEach(u=>S.prog[u.id]=tgt(u));finishStep(sid)}else{S.done[sid]=false;snap();save();render()}}
 function setTarget(uid,v,all){
@@ -187,25 +189,41 @@ function setTarget(uid,v,all){
 const A=p=>(window.IMGMAP&&IMGMAP[p])||p;
 function zoom(src){src=A(src);const l=document.getElementById('lb');l.innerHTML='<b onclick="this.parentNode.style.display=\'none\'">✕ Đóng — kéo để xem</b><img src="'+src+'" onclick="document.getElementById(\'lb\').style.display=\'none\'">';l.style.display='block'}
 
-function closeClip(){const l=document.getElementById('lb');l.innerHTML='';l.style.display='none'}
-function playClip(sid){
-  const v=findStep(sid).video,l=document.getElementById('lb');
-  stopAuto();render();if('speechSynthesis' in window)speechSynthesis.cancel();
-  l.innerHTML=`<b onclick="closeClip()">✕ Đóng video</b><iframe src="https://www.youtube.com/embed/${v.id}?start=${v.start}&end=${v.end}&autoplay=1&playsinline=1&rel=0" allow="autoplay; encrypted-media" allowfullscreen></iframe><a href="https://www.youtube.com/watch?v=${v.id}&t=${v.start}s" target="_blank" rel="noopener">Không xem được? Mở trên YouTube</a>`;
-  l.style.display='block';
+/* ---------- video mẫu: khung phát cố định, không bị tải lại khi bấm đếm ---------- */
+let clipSid=null;
+const ytCmd=(func,args)=>{const f=document.querySelector('#player iframe');if(f)f.contentWindow.postMessage(JSON.stringify({event:'command',func,args:args||[]}),'https://www.youtube.com')};
+function replayClip(){const v=findStep(clipSid).video;ytCmd('loadVideoById',[{videoId:v.id,startSeconds:v.start,endSeconds:v.end}])}
+function syncPlayer(){
+  const ok=s=>s&&s.video&&S.sel[s.id]&&!S.done[s.id];
+  let s=STEPS.find(x=>x.id===S.lastSel);
+  if(!ok(s))s=STEPS.find(ok);
+  const sid=s?s.id:null;
+  if(sid===clipSid)return;
+  clipSid=sid;
+  const p=document.getElementById('player');
+  if(!sid){p.innerHTML='';return}
+  const v=s.video;
+  p.innerHTML=`<iframe src="https://www.youtube.com/embed/${v.id}?start=${v.start}&end=${v.end}&autoplay=1&mute=1&playsinline=1&rel=0&enablejsapi=1" allow="autoplay; encrypted-media" allowfullscreen></iframe><div class="pbar"><button onclick="ytCmd('unMute')">🔊 Bật tiếng</button><button onclick="replayClip()">↻ Xem lại</button><a href="https://www.youtube.com/watch?v=${v.id}&t=${v.start}s" target="_blank" rel="noopener">YouTube</a></div>`;
+  const f=p.querySelector('iframe');
+  f.onload=()=>f.contentWindow.postMessage(JSON.stringify({event:'listening',id:sid}),'https://www.youtube.com');
 }
+// hết đoạn thì tự phát lại đúng đoạn đó
+window.addEventListener('message',e=>{
+  if(e.origin!=='https://www.youtube.com'||!clipSid)return;
+  let d;try{d=JSON.parse(e.data)}catch(x){return}
+  if(d.event==='onStateChange'&&d.info===0)replayClip();
+});
 
 /* ---------- giao diện ---------- */
 const $=id=>document.getElementById(id);
 function go(h){location.hash=h}
 function route(){
-  closeClip();
   const id=(location.hash||'').replace('#','');
   const r=allRoutines().find(x=>x.id===id);
   if(CUR&&(!r||r.id!==CUR.id)){stopAuto();stopTimer()}
   CUR=r||null;STEPS=r?r.steps:[];render();window.scrollTo(0,0);
 }
-function render(){CUR?renderRoutine():renderHome()}
+function render(){CUR?renderRoutine():renderHome();syncPlayer()}
 
 function renderHome(){
   $('back').style.display='none';$('ttl').textContent='🌿 Dưỡng sinh';
@@ -268,7 +286,7 @@ function cardHTML(s){
    <label class="chk d"><input type="checkbox" ${d?'checked':''} onchange="toggleDone('${s.id}',this.checked)">Đã xong</label></div>`;
   if(sel){
     const cu=curUnit(s);
-    h+=`<div class="body">${s.fig&&FIG[s.fig]?`<div class="fig">${FIG[s.fig]}<div class="cap">${s.figCap||''}</div></div>`:''}<div class="how">${s.how||''}</div>${s.video?`<div class="row"><button class="btn pri" onclick="playClip('${s.id}')">▶ Xem video mẫu đoạn này</button></div>`:''}${overHTML(s)}`;
+    h+=`<div class="body">${s.fig&&FIG[s.fig]?`<div class="fig">${FIG[s.fig]}<div class="cap">${s.figCap||''}</div></div>`:''}<div class="how">${s.how||''}</div>${overHTML(s)}`;
     if(s.units.length>1)h+=`<div class="units">${s.units.map(u=>{const ok=(S.prog[u.id]||0)>=tgt(u);return `<span class="u ${ok?'ok':(cu&&cu.id===u.id?'cur':'')}">${u.label.replace('Huyệt ','')}${ok?' ✓':''}</span>`}).join('')}</div>`;
     if(cu){
       const n=S.prog[cu.id]||0,t=tgt(cu);
