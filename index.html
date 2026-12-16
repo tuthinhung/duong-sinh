@@ -73,8 +73,7 @@ a{color:var(--acc)}
 details.ov{background:none;border:0;padding:0;margin:10px 0}.ov summary{font-size:14px;color:var(--acc)}
 .src{font-size:11.5px;color:var(--mut);text-align:center}
 #lb{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;z-index:50;overflow:auto;padding:10px;text-align:center}#lb img{width:180%;max-width:900px;background:#fff;border-radius:8px}#lb b{position:sticky;top:0;display:block;color:#fff;font-size:15px;padding:6px}
-.fbbox{width:220px;margin:10px auto 0;height:min(391px,40vh);overflow:hidden;border-radius:8px;background:#000}.fbbox .fb-video{display:block}
-#player iframe.fbx{}
+#player>video{display:block;height:min(391px,40vh);max-width:100%;margin:10px auto 0;border-radius:8px;background:#000}
 #player>iframe{display:block;width:100%;max-width:616px;height:32vh;margin:10px auto 0;border:0;border-radius:8px;background:#000}.pbar{display:flex;gap:10px;justify-content:center;align-items:center;margin-top:8px;font-size:13px}.pbar button{background:rgba(255,255,255,.2);border:0;color:#fff;border-radius:8px;padding:4px 10px;font-size:13px}.pbar a{color:#fff}
 /* home */
 .rcard{display:flex;gap:14px;align-items:center;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
@@ -192,36 +191,26 @@ const A=p=>(window.IMGMAP&&IMGMAP[p])||p;
 function zoom(src){src=A(src);const l=document.getElementById('lb');l.innerHTML='<b onclick="this.parentNode.style.display=\'none\'">✕ Đóng — kéo để xem</b><img src="'+src+'" onclick="document.getElementById(\'lb\').style.display=\'none\'">';l.style.display='block'}
 
 /* ---------- video mẫu: khung phát cố định, không bị tải lại khi bấm đếm ---------- */
-let clipSid=null,lastLoop=0,fbPlayer=null,fbTimer=null;
+let clipSid=null,lastLoop=0;
 const ytCmd=(func,args)=>{const f=document.querySelector('#player iframe');if(f)f.contentWindow.postMessage(JSON.stringify({event:'command',func,args:args||[]}),'https://www.youtube.com')};
 const clip=()=>findStep(clipSid).video;
-function replayClip(){const v=clip();if(v.fb){if(fbPlayer){fbPlayer.seek(v.start||0);fbPlayer.play()}return}
+function replayClip(){const v=clip();if(v.src){const e=document.querySelector('#player video');e.currentTime=0;e.play();return}
   ytCmd('loadVideoById',[v.end?{videoId:v.id,startSeconds:v.start,endSeconds:v.end}:{videoId:v.id}])}
-function soundOn(){if(clip().fb){if(fbPlayer){fbPlayer.unmute();fbPlayer.setVolume(1);fbPlayer.play()}}else ytCmd('unMute')}
-function fbSdk(cb){
-  if(window.FB)return cb();
-  window.fbAsyncInit=()=>{FB.init({xfbml:false,version:'v19.0'});
-    FB.Event.subscribe('xfbml.ready',m=>{if(m.type!=='video'||!clipSid)return;const v=clip();if(!v.fb)return;
-      fbPlayer=m.instance;fbPlayer.mute();fbPlayer.seek(v.start);fbPlayer.play()});
-    window.fbAsyncInit.done=true;cb()};
-  if(!document.getElementById('fbsdk')){const s=document.createElement('script');s.id='fbsdk';s.src='https://connect.facebook.net/vi_VN/sdk.js';document.body.appendChild(s)}
-}
+function soundOn(){if(clip().src){const e=document.querySelector('#player video');e.muted=false;e.play()}else ytCmd('unMute')}
 function syncPlayer(){
   const ok=s=>s&&s.video&&S.sel[s.id]&&!S.done[s.id];
   let s=STEPS.find(x=>x.id===S.lastSel);
   if(!ok(s))s=STEPS.find(ok);
   const sid=s?s.id:null;
   if(sid===clipSid)return;
-  clipSid=sid;fbPlayer=null;clearInterval(fbTimer);
+  clipSid=sid;
   const p=document.getElementById('player');
   if(!sid){p.innerHTML='';return}
-  const v=s.video,url=v.fb||`https://www.youtube.com/watch?v=${v.id}`;
-  const bar=`<div class="pbar"><button onclick="soundOn()">🔊 Bật tiếng</button><button onclick="replayClip()">↻ Xem lại</button><a href="${url}" target="_blank" rel="noopener">Mở ${v.fb?'Facebook':'YouTube'}</a></div>`;
-  if(v.fb){
-    p.innerHTML=`<div class="fbbox"><div class="fb-video" data-href="${v.fb}" data-width="220" data-show-text="false" data-allowfullscreen="true"></div></div>`+bar;
-    fbSdk(()=>{if(clipSid===sid)FB.XFBML.parse(p)});
-    // hết đoạn của bước này thì quay lại đầu đoạn
-    fbTimer=setInterval(()=>{if(fbPlayer&&fbPlayer.getCurrentPosition()>=v.end)fbPlayer.seek(v.start)},400);
+  const v=s.video,url=v.from||`https://www.youtube.com/watch?v=${v.id}`;
+  const bar=`<div class="pbar"><button onclick="soundOn()">🔊 Bật tiếng</button><button onclick="replayClip()">↻ Xem lại</button><a href="${url}" target="_blank" rel="noopener">${v.src?'Video gốc':'Mở YouTube'}</a></div>`;
+  if(v.src){
+    p.innerHTML=`<video src="${v.src}" autoplay muted loop playsinline controls></video>`+bar;
+    p.querySelector('video').play().catch(()=>{});
     return}
   p.innerHTML=`<iframe src="https://www.youtube.com/embed/${v.id}?autoplay=1&mute=1&playsinline=1&rel=0&enablejsapi=1${v.end?`&start=${v.start}&end=${v.end}`:''}" allow="autoplay; encrypted-media" allowfullscreen></iframe>`+bar;
   const f=p.querySelector('iframe');
